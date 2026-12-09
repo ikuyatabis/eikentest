@@ -54,7 +54,23 @@
       if(panel)panel.style.paddingBottom="14px";
     }
     row.append(hint,status,button);anchor.insertAdjacentElement("afterend",row);
-    function notice(message){status.textContent=message;status.hidden=!message;}
+    // Provide the same clear action before the first input card, even with no problem selected.
+    const first=document.querySelector(["ito","buncan"].includes(options.id)?".sheet-wrap .controls":".sheet-wrap .panel");
+    let topButton=null,topStatus=null;
+    if(first){
+      const card=document.createElement("section");
+      card.className=(first.classList.contains("controls")?"controls":"panel")+" lab-draft-top-card";
+      card.setAttribute("aria-label","入力内容のクリア");
+      card.style.cssText="display:block;padding-top:8px;padding-bottom:8px";
+      const topRow=row.cloneNode(true);
+      topRow.style.margin="0";
+      topButton=topRow.querySelector("button");topButton.id="clearDraftTop";topButton.style.padding="4px 0";
+      topStatus=topRow.querySelector('[role="status"]');
+      card.append(topRow);first.insertAdjacentElement("beforebegin",card);
+    }
+    function notice(message){
+      for(const el of [status,topStatus])if(el){el.textContent=message;el.hidden=!message;}
+    }
     let storage=null,lastRaw=null,lastState=null,restoring=true,blocked=false;
     try{storage=global.localStorage;lastRaw=storage.getItem(key);}
     catch(_){storage=null;notice("この環境では入力内容を自動保存できません。");}
@@ -96,7 +112,7 @@
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persist();});
     global.addEventListener("pagehide",()=>persist());
     global.addEventListener("storage",e=>{try{if(storage&&(e.key===key||e.key===null)&&storage.getItem(key)!==lastRaw)conflict();}catch(_){notice("保存内容を確認できません。");}});
-    button.addEventListener("click",()=>{
+    function clearDraft(){
       if(blocked){notice("別のタブで保存内容が変更されています。再読み込みしてから消去してください。");return;}
       if(!global.confirm("入力内容を消去しますか？\n消去した内容は復元できません。"))return;
       // Check before clearing so an old tab cannot overwrite a newer draft.
@@ -108,7 +124,9 @@
         // Do not leave old sensitive text behind if rewriting a cleared draft fails.
         try{if(storage.getItem(key)===lastRaw){storage.removeItem(key);lastRaw=null;lastState=null;options.afterSave?.();notice("入力内容を消去しましたが、設定を保存できませんでした。");}}catch(_){notice("保存内容の消去を確認できません。ブラウザのサイトデータを確認してください。");}
       }
-    });
+    }
+    button.addEventListener("click",clearDraft);
+    topButton?.addEventListener("click",clearDraft);
     return {save:()=>persist(),key};
   }
   global.LabDraft={mount};
