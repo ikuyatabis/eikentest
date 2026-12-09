@@ -23,9 +23,9 @@ const root=path.resolve(__dirname,"..");
   const open=async()=>{await page.goto(url);await page.locator("#clearDraft").waitFor();await page.locator("#clearDraftTop").waitFor();
     const layout=await page.evaluate(()=>{
       const top=document.querySelector(".lab-draft-top-card"),button=document.getElementById("clearDraftTop");
-      return {first:[...top.parentElement.children].filter(e=>e.matches(".panel"))[0]===top,label:button.textContent,weight:getComputedStyle(button).fontWeight,count:document.querySelectorAll("#clearDraftTop").length};
+      return {first:[...top.parentElement.children].filter(e=>e.matches(".panel"))[0]===top,label:button.textContent,weight:getComputedStyle(button).fontWeight,count:document.querySelectorAll("#clearDraftTop").length,hints:top.querySelectorAll(".lab-draft-hint").length,align:getComputedStyle(button.parentElement).justifyContent};
     });
-    assert.deepEqual(layout,{first:true,label:"入力内容をクリアする",weight:"700",count:1});
+    assert.deepEqual(layout,{first:true,label:"入力内容をクリアする",weight:"400",count:1,hints:0,align:"center"});
   };
   const reload=async()=>{await page.reload();await page.locator("#clearDraft").waitFor();};
   const check=(n,v)=>page.locator('input[name="'+n+'"][value="'+v+'"]').check();

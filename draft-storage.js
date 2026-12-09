@@ -64,9 +64,12 @@
       card.style.cssText="display:block;padding-top:8px;padding-bottom:8px";
       const topRow=row.cloneNode(true);
       topRow.style.margin="0";
-      topButton=topRow.querySelector("button");topButton.id="clearDraftTop";topButton.style.padding="4px 0";
+      topRow.style.justifyContent="center";
+      topRow.querySelector(".lab-draft-hint").remove();
+      topButton=topRow.querySelector("button");topButton.id="clearDraftTop";topButton.style.padding="4px 0";topButton.style.fontWeight="400";
       topStatus=topRow.querySelector('[role="status"]');
-      card.append(topRow);first.insertAdjacentElement("beforebegin",card);
+      topStatus.style.textAlign="center";
+      card.append(topRow,topStatus);first.insertAdjacentElement("beforebegin",card);
     }
     function notice(message){
       for(const el of [status,topStatus])if(el){el.textContent=message;el.hidden=!message;}
