@@ -48,7 +48,11 @@
     button.title="このブラウザに保存した入力内容も消去します。";
     button.style.cssText="appearance:none;background:transparent;color:inherit;border:0;box-shadow:none;padding:8px 0;min-height:32px;min-width:0;width:auto;font-family:inherit;font-size:.78rem;font-weight:inherit;text-decoration:underline;cursor:pointer;line-height:inherit";
     const hint=document.createElement("span");hint.className="lab-draft-hint";hint.textContent="入力内容はこのブラウザに自動保存されます。共用端末では利用後にクリアしてください。";hint.style.cssText="font-size:.78rem;color:inherit;opacity:.8;flex:1;min-width:0;overflow-wrap:anywhere";
-    if(!["ito","buncan","mita"].includes(options.id))button.style.padding="4px 0";
+    if(!["ito","buncan","mita"].includes(options.id)){
+      button.style.padding="4px 0";
+      const panel=anchor.closest(".panel");
+      if(panel)panel.style.paddingBottom="14px";
+    }
     row.append(hint,status,button);anchor.insertAdjacentElement("afterend",row);
     function notice(message){status.textContent=message;status.hidden=!message;}
     let storage=null,lastRaw=null,lastState=null,restoring=true,blocked=false;

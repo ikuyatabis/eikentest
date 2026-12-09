@@ -33,10 +33,12 @@ const root=path.resolve(__dirname,"..");
       const style=e=>{const s=getComputedStyle(e);return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight]};
       const message=document.getElementById("feedback")||document.getElementById("actionMessage");
       return {button:style(button),hint:style(hint),padding:getComputedStyle(button).paddingBottom,
+        panelPadding:button.closest('.panel')?getComputedStyle(button.closest('.panel')).paddingBottom:null,
         margin:message&&message.textContent===""?[getComputedStyle(message).marginTop,getComputedStyle(message).marginBottom]:null};
     });
     assert.deepEqual(layout.button,layout.hint,"Clear button and save hint typography");
     assert.equal(layout.padding,compact?"4px":"8px","Clear button padding");
+    if(compact)assert.equal(layout.panelPadding,"14px","Compact panel bottom padding");
     if(compact&&layout.margin)assert.deepEqual(layout.margin,["0px","0px"],"No blank feedback margin");
   };
   await open();await checkDraftLayout(true);
