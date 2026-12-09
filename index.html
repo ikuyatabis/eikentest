@@ -11,7 +11,8 @@
 
 footer .footer-home-link, footer .footer-home-link:hover{color:inherit;text-decoration:none}
 footer .footer-home-link:focus-visible{outline:2px solid #197fbc;outline-offset:3px}
-</style></head>
+</style><script src="./draft-storage.js?v=1"></script>
+</head>
 <body><div class="page"><header class="masthead">
 <div class="masthead-inner">
 <div class="seal" aria-hidden="true">庵</div><p class="kicker">準１級・２級・準２級プラス</p><h1>英検の庵｜ライティング</h1><div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div><p class="lede">英検協会の公表する評価観点を基に、答案を採点・添削します。</p>
@@ -52,7 +53,7 @@ footer .footer-home-link:focus-visible{outline:2px solid #197fbc;outline-offset:
 <p><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a></p>
 </div>
 </section>
-<p class="official-source"><a href="https://www.eiken.or.jp/eiken/exam/2016scoring_w_info.html" target="_blank" rel="noopener noreferrer">英検協会の公表する採点観点</a></p><footer><a class="footer-home-link" href="../">Shibata Writing Lab｜柴田答案ラボ</a></footer>
+<p class="official-source"><a href="https://www.eiken.or.jp/eiken/exam/2016scoring_w_info.html" target="_blank" rel="noopener noreferrer">英検協会の公表する採点観点</a></p><footer>Shibata Writing Lab｜柴田答案ラボ</footer>
 </main></div><script>
 "use strict";
 const el=id=>document.getElementById(id);
@@ -105,4 +106,6 @@ if(!answer&&!af)throw Error("答案を入力するか、答案の写真／PDFに
 const range=s[kind];let parts=[COMMON,RULES[grade+"-"+kind],"【今回の条件】級："+s.name+"／形式："+(kind==="essay"?"意見論述":"英文要約")+"／参考満点：16点。2026年度の標準的な語数："+range[0]+"～"+range[1]+"語"+(kind==="essay"?"（目安）":"（指定範囲）")+"。実際の問題文に異なる指示があれば照合し、判断に影響する場合は確認する。", "【写真・PDFの指定】問題文・原文："+(pf?"ChatGPTに添付する（必ず到着確認）":"添付なし")+"／答案："+(af?"ChatGPTに添付する（必ず到着確認）":"添付なし"),(grade==="p2plus"?(kind==="essay"?"【QUESTION・問題文（JSON文字列）】\n":"【英文要約の設問指示（JSON文字列）】\n"):"【TOPIC・問題文（JSON文字列）】\n")+JSON.stringify(kind==="essay"?p:instructions),...(grade==="p2plus"?[]:["【POINTS（JSON文字列）】\n"+JSON.stringify(kind==="essay"?points:"該当なし")]),"【英文要約の原文（JSON文字列）】\n"+JSON.stringify(kind==="summary"?source:"該当なし"),"【生徒答案（JSON文字列）】\n"+JSON.stringify(answer),"【参考語数】"+(af?"画像答案があるため未確定。採点対象を特定してから正確に計数する。":countWords(answer)+"語（テキスト欄全体の空白区切り参考計数。問題番号等は除いて確認する）"),"【最終指示】上記の問題と生徒答案を指定形式で採点・添削してください。公式の本番点数の再現ではなく学習用参考評価と明記してください。" ];const exp=getExportInstruction();if(exp)parts.push(exp);return parts.join("\n\n")}
 async function copyText(t){if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(t);return true}catch(_){}}const x=document.createElement("textarea");x.value=t;x.style.position="fixed";x.style.left="-9999px";document.body.appendChild(x);x.focus();x.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}x.remove();return ok}
 el("go").addEventListener("click",async()=>{const f=el("feedback");f.className="";f.textContent="";el("manualBox").style.display="none";let prompt;try{prompt=buildPrompt()}catch(e){f.className="error";f.textContent=e.message;return}el("manual").value=prompt;const writing=copyText(prompt);const tab=window.open("https://chatgpt.com/","_blank");if(tab){try{tab.opener=null}catch(_){}}const copied=await writing;if(copied){f.textContent="採点用データをコピーしました。ChatGPTに貼り付けて送信してください。"}else{f.className="error";f.textContent="自動コピーできませんでした。下の採点用データを手動でコピーしてください。";el("manualBox").style.display="block"}if(!tab){el("manualBox").style.display="block";f.textContent+=(copied?" ChatGPTが開かなかった場合は下のリンクから開いてください。":"");}});
+
+if(typeof LabDraft!=="undefined")LabDraft.mount({id:"eiken",anchor:"#go"});
 </script></body></html>
