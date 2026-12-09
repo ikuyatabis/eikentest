@@ -36,7 +36,8 @@ const root=path.resolve(__dirname,"..");
         panelPadding:button.closest('.panel')?getComputedStyle(button.closest('.panel')).paddingBottom:null,
         margin:message&&message.textContent===""?[getComputedStyle(message).marginTop,getComputedStyle(message).marginBottom]:null};
     });
-    assert.deepEqual(layout.button,layout.hint,"Clear button and save hint typography");
+    assert.deepEqual(layout.button.filter((_,i)=>i!==2),layout.hint.filter((_,i)=>i!==2),"Clear button and save hint typography except weight");
+    assert.equal(layout.button[2],"700","Bold clear button");
     assert.equal(layout.padding,compact?"4px":"8px","Clear button padding");
     if(compact)assert.equal(layout.panelPadding,"14px","Compact panel bottom padding");
     if(compact&&layout.margin)assert.deepEqual(layout.margin,["0px","0px"],"No blank feedback margin");
