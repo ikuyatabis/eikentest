@@ -1,0 +1,41 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const engine=process.argv[2]||"chromium",pw=require("playwright");
+const root=path.resolve(__dirname,"..");
+(async()=>{
+ const server=http.createServer((req,res)=>{
+   try{
+     const url=new URL(req.url,"http://localhost");
+     let p=path.resolve(root,"."+decodeURIComponent(url.pathname));if(p!==root&&!p.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+     if(fs.statSync(p).isDirectory())p=path.join(p,"index.html");
+     const type=({".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json",".css":"text/css; charset=utf-8",".png":"image/png"})[path.extname(p)]||"application/octet-stream";
+     res.writeHead(200,{"Content-Type":type,"Cache-Control":"no-store"});res.end(fs.readFileSync(p));
+   }catch(_){res.writeHead(404).end();}
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const url="http://127.0.0.1:"+server.address().port+"/";
+ const browser=await pw[engine].launch({headless:true});
+ try{
+  const context=await browser.newContext({viewport:{width:820,height:1180}});
+  await context.route(/fonts\.googleapis\.com|fonts\.gstatic\.com/,r=>r.abort());
+  let page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(String(e)));
+  const open=async()=>{await page.goto(url);await page.locator("#clearDraft").waitFor();};
+  const reload=async()=>{await page.reload();await page.locator("#clearDraft").waitFor();};
+  const check=(n,v)=>page.locator('input[name="'+n+'"][value="'+v+'"]').check();
+  const checked=async(n,v)=>assert(await page.locator('input[name="'+n+'"][value="'+v+'"]').isChecked(),n);
+  const fill=(id,v)=>page.locator("#"+id).fill(v);
+  const val=async(id,v)=>assert.equal(await page.locator("#"+id).inputValue(),v,id);
+  const clear=async(accept)=>{page.once("dialog",d=>accept?d.accept():d.dismiss());await page.locator("#clearDraft").click();};
+  await open();
+  await check("grade","g2");await check("kind","summary");
+  await fill("source","Original source.");await fill("instructions","指定語数");await fill("answer","My summary.");await check("outputFormat","both");
+  await reload();await checked("grade","g2");await checked("kind","summary");await checked("outputFormat","both");
+  await val("source","Original source.");await val("instructions","指定語数");await val("answer","My summary.");
+  await clear(false);await val("answer","My summary.");
+  await clear(true);await reload();await val("source","");await val("instructions","");await val("answer","");await checked("grade","g2");await checked("kind","summary");await checked("outputFormat","both");
+
+  assert.deepEqual(errors,[]);
+  console.log("Standalone draft persistence "+engine+": PASS");
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e.stack||String(e));process.exitCode=1;});
