@@ -18,46 +18,66 @@ const root=path.resolve(__dirname,"..");
  try{
   const context=await browser.newContext({viewport:{width:820,height:1180}});
   await context.route(/fonts\.googleapis\.com|fonts\.gstatic\.com/,r=>r.abort());
-  let page=await context.newPage(),errors=[];
-  page.on("pageerror",e=>errors.push(String(e)));
-  const open=async()=>{await page.goto(url);await page.locator("#clearDraft").waitFor();await page.locator("#clearDraftTop").waitFor();
-    const layout=await page.evaluate(()=>{
-      const top=document.querySelector(".lab-draft-top-card"),button=document.getElementById("clearDraftTop");
-      return {first:[...top.parentElement.children].filter(e=>e.matches(".panel"))[0]===top,label:button.textContent,weight:getComputedStyle(button).fontWeight,count:document.querySelectorAll("#clearDraftTop").length,hints:top.querySelectorAll(".lab-draft-hint").length,align:getComputedStyle(button.parentElement).justifyContent};
-    });
-    assert.deepEqual(layout,{first:true,label:"入力内容をクリアする",weight:"400",count:1,hints:0,align:"center"});
+  const key="shibata-lab:draft:v1:eiken";
+  const mainDraft=JSON.stringify({fields:{values:{answer:"Do not touch the production draft.",topic:"Production topic."},choices:{grade:"g2",kind:"summary",outputFormat:"both"}},extra:null});
+  const seed=await context.newPage();
+  await seed.goto(url+"?seed=1");
+  await seed.evaluate(({key,mainDraft})=>localStorage.setItem(key,mainDraft),{key,mainDraft});
+  await seed.close();
+  await context.addInitScript(()=>{
+    const calls=[];
+    window.__draftStorageCalls=calls;
+    for(const method of ["getItem","setItem","removeItem","clear"]){
+      const original=Storage.prototype[method];
+      Storage.prototype[method]=function(...args){
+        if(this===window.localStorage||this===window.sessionStorage)calls.push([method,...args]);
+        return original.apply(this,args);
+      };
+    }
+  });
+  const errors=[],requests=[];
+  const setup=async()=>{
+    const page=await context.newPage();
+    page.on("pageerror",e=>errors.push(String(e)));
+    page.on("request",r=>{if(/draft-storage\.js(?:\?|$)/.test(r.url()))requests.push(r.url());});
+    await page.goto(url);
+    await page.locator("#answer").waitFor();
+    return page;
   };
-  const reload=async()=>{await page.reload();await page.locator("#clearDraft").waitFor();};
-  const check=(n,v)=>page.locator('input[name="'+n+'"][value="'+v+'"]').check();
-  const checked=async(n,v)=>assert(await page.locator('input[name="'+n+'"][value="'+v+'"]').isChecked(),n);
-  const fill=(id,v)=>page.locator("#"+id).fill(v);
-  const val=async(id,v)=>assert.equal(await page.locator("#"+id).inputValue(),v,id);
-  const clear=async(accept,top=false)=>{page.once("dialog",d=>accept?d.accept():d.dismiss());await page.locator(top?"#clearDraftTop":"#clearDraft").click();};
-  const checkDraftLayout=async(compact)=>{
-    const layout=await page.evaluate(()=>{
-      const button=document.getElementById("clearDraft"),hint=button.closest(".lab-draft-actions").querySelector(".lab-draft-hint");
-      const style=e=>{const s=getComputedStyle(e);return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight]};
-      const message=document.getElementById("feedback")||document.getElementById("actionMessage");
-      return {button:style(button),hint:style(hint),padding:getComputedStyle(button).paddingBottom,
-        panelPadding:button.closest('.panel')?getComputedStyle(button.closest('.panel')).paddingBottom:null,
-        margin:message&&message.textContent===""?[getComputedStyle(message).marginTop,getComputedStyle(message).marginBottom]:null};
-    });
-    assert.deepEqual(layout.button.filter((_,i)=>i!==2),layout.hint.filter((_,i)=>i!==2),"Clear button and save hint typography except weight");
-    assert.equal(layout.button[2],"700","Bold clear button");
-    assert.equal(layout.padding,compact?"4px":"8px","Clear button padding");
-    if(compact)assert.equal(layout.panelPadding,"14px","Compact panel bottom padding");
-    if(compact&&layout.margin)assert.deepEqual(layout.margin,["0px","0px"],"No blank feedback margin");
+  const verifyClean=async page=>{
+    assert.equal(await page.locator("#answer").inputValue(),"");
+    assert.equal(await page.locator("#topic").inputValue(),"");
+    assert.equal(await page.locator("#source").inputValue(),"");
+    assert.equal(await page.locator("#instructions").inputValue(),"");
+    for(const [name,value] of [["grade","p1"],["kind","essay"],["outputFormat","screen"]]){
+      assert(await page.locator('input[name="'+name+'"][value="'+value+'"]').isChecked(),name);
+    }
+    assert.equal(await page.locator("#clearDraft,#clearDraftTop,.lab-draft-hint,.lab-draft-top-card").count(),0);
+    assert.equal(await page.evaluate(()=>typeof window.LabDraft),"undefined");
   };
-  await open();await checkDraftLayout(true);
-  await check("grade","g2");await check("kind","summary");
-  await fill("source","Original source.");await fill("instructions","指定語数");await fill("answer","My summary.");await check("outputFormat","both");
-  await reload();await checked("grade","g2");await checked("kind","summary");await checked("outputFormat","both");
-  await val("source","Original source.");await val("instructions","指定語数");await val("answer","My summary.");
-  await clear(false,true);await val("answer","My summary.");
-  await clear(true,true);await reload();await val("source","");await val("instructions","");await val("answer","");await checked("grade","g2");await checked("kind","summary");await checked("outputFormat","both");
-
-  await fill("answer","New draft.");await clear(true);await reload();await val("answer","");
+  const page=await setup();
+  await verifyClean(page);
+  await page.locator('input[name="grade"][value="g2"]').check();
+  await page.locator('input[name="kind"][value="summary"]').check();
+  await page.locator("#source").fill("Original source.");
+  await page.locator("#instructions").fill("指定語数");
+  await page.locator("#answer").fill("My summary.");
+  await page.locator('input[name="outputFormat"][value="both"]').check();
+  await page.evaluate(()=>{
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("pagehide"));
+  });
+  assert.deepEqual(await page.evaluate(()=>window.__draftStorageCalls),[]);
+  // A fresh tab has no browser form restoration and must not restore a lab draft.
+  const next=await setup();
+  await verifyClean(next);
+  assert.deepEqual(await next.evaluate(()=>window.__draftStorageCalls),[]);
+  // Verify the original localStorage value byte-for-byte after interaction and navigation.
+  await page.reload();
+  assert.deepEqual(await page.evaluate(()=>window.__draftStorageCalls),[]);
+  assert.equal(await next.evaluate(key=>localStorage.getItem(key),key),mainDraft);
+  assert.deepEqual(requests,[]);
   assert.deepEqual(errors,[]);
-  console.log("Standalone draft persistence "+engine+": PASS");
+  console.log("Standalone no-draft isolation "+engine+": PASS");
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e.stack||String(e));process.exitCode=1;});

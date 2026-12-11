@@ -12,7 +12,7 @@
 
 footer .footer-home-link, footer .footer-home-link:hover{color:inherit;text-decoration:none}
 footer .footer-home-link:focus-visible{outline:2px solid #197fbc;outline-offset:3px}
-</style><script src="./draft-storage.js?v=6"></script>
+</style>
 </head>
 <body><div class="page"><header class="masthead">
 <div class="masthead-inner">
@@ -108,5 +108,4 @@ const range=s[kind];let parts=[COMMON,RULES[grade+"-"+kind],"【今回の条件�
 async function copyText(t){if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(t);return true}catch(_){}}const x=document.createElement("textarea");x.value=t;x.style.position="fixed";x.style.left="-9999px";document.body.appendChild(x);x.focus();x.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}x.remove();return ok}
 el("go").addEventListener("click",async()=>{const f=el("feedback");f.className="";f.textContent="";el("manualBox").style.display="none";let prompt;try{prompt=buildPrompt()}catch(e){f.className="error";f.textContent=e.message;return}el("manual").value=prompt;const writing=copyText(prompt);const tab=window.open("https://chatgpt.com/","_blank");if(tab){try{tab.opener=null}catch(_){}}const copied=await writing;if(copied){f.textContent="採点用データをコピーしました。ChatGPTに貼り付けて送信してください。"}else{f.className="error";f.textContent="自動コピーできませんでした。下の採点用データを手動でコピーしてください。";el("manualBox").style.display="block"}if(!tab){el("manualBox").style.display="block";f.textContent+=(copied?" ChatGPTが開かなかった場合は下のリンクから開いてください。":"");}});
 
-if(typeof LabDraft!=="undefined")LabDraft.mount({id:"eiken",anchor:"#go"});
 </script></body></html>
